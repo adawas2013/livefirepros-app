@@ -131,6 +131,7 @@ const Homeowner = (() => {
                   ${lead.quoteAmount ? `<div><span class="stat-label">Quote</span><div style="font-weight:600;margin-top:0.25rem;color:var(--fire-400)">${UI.formatMoney(lead.quoteAmount)}</div></div>` : ''}
                 </div>
                 ${lead.notes ? `<div style="margin-top:1rem;padding:0.75rem;background:var(--bg-tertiary);border-radius:var(--radius-sm);font-size:0.82rem;color:var(--text-secondary)"><strong>Notes:</strong> ${lead.notes}</div>` : ''}
+                ${lead.photos && lead.photos.length ? `<div style="margin-top:1rem"><strong style="font-size:0.82rem">Photos (${lead.photos.length})</strong><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:0.5rem">${lead.photos.map(p => `<img src="${p.data}" alt="${p.name || 'Photo'}" style="width:120px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer" onclick="window.open(this.src,'_blank')">`).join('')}</div></div>` : ''}
               </div>
             </div>
 
@@ -289,12 +290,13 @@ const Homeowner = (() => {
             </div>
             ${UI.formGroup('Budget Range', UI.selectHtml('budget', DATA.budgetRanges))}
             ${UI.formGroup('Photos (optional)', `
-              <div class="upload-area" onclick="document.getElementById('photoUpload').click()">
+              <div class="upload-area" id="uploadArea" onclick="document.getElementById('photoUpload').click()">
                 <div class="upload-icon">📸</div>
                 <div>Click to upload photos of your space</div>
                 <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.25rem">JPG, PNG up to 10MB each</div>
-                <input type="file" id="photoUpload" style="display:none" multiple accept="image/*">
+                <input type="file" id="photoUpload" style="display:none" multiple accept="image/*" onchange="Homeowner.previewPhotos(this)">
               </div>
+              <div id="photoPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
             `, 'Photos help contractors give more accurate quotes')}
             ${UI.formGroup('Additional Notes', '<textarea id="projectNotes" rows="2" placeholder="Any other details — HOA requirements, access info, preferences..."></textarea>')}
           </div>
@@ -316,49 +318,91 @@ const Homeowner = (() => {
     const timeline = document.getElementById('timeline').value;
     const budget = document.getElementById('budget').value;
     const notes = document.getElementById('projectNotes').value.trim();
+    const fileInput = document.getElementById('photoUpload');
 
     if (!serviceType || !title || !desc || !location) {
       UI.toast('Please fill in all required fields', 'error');
       return;
     }
 
-    const lead = {
-      id: Store.genId('lead'),
-      homeownerId: user.id,
-      contractorId: null,
-      serviceType,
-      title,
-      description: desc,
-      location,
-      timeline: timeline || 'Flexible / Planning phase',
-      budget: budget || 'Under $5,000',
-      status: 'submitted',
-      urgency: timeline === 'ASAP' ? 'hot' : (timeline === 'Within 2 weeks' ? 'warm' : 'cool'),
-      leadCost: Math.floor(Math.random() * 30) + 20,
-      createdDate: Store.today(),
-      matchedDate: null,
-      quotedDate: null,
-      quoteAmount: null,
-      startedDate: null,
-      completedDate: null,
-      notes
-    };
+    // Read photos as base64
+    const files = fileInput && fileInput.files ? Array.from(fileInput.files) : [];
+    const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+    const oversized = files.filter(f => f.size > MAX_SIZE);
+    if (oversized.length) {
+      UI.toast('Some photos exceed 10MB limit — please use smaller files', 'error');
+      return;
+    }
 
-    Store.addLead(lead);
+    const readFiles = files.map(f => new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ name: f.name, type: f.type, data: reader.result });
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(f);
+    }));
 
-    // Notify admin
-    Store.addNotification({
-      id: Store.genId('notif'),
-      userId: 'admin-1',
-      type: 'system',
-      text: `New project submitted: ${title} in ${location}`,
-      date: Store.today(),
-      read: false,
-      link: lead.id
+    Promise.all(readFiles).then(photos => {
+      const validPhotos = (photos || []).filter(Boolean);
+
+      const lead = {
+        id: Store.genId('lead'),
+        homeownerId: user.id,
+        contractorId: null,
+        serviceType,
+        title,
+        description: desc,
+        location,
+        timeline: timeline || 'Flexible / Planning phase',
+        budget: budget || 'Under $5,000',
+        status: 'submitted',
+        urgency: timeline === 'ASAP' ? 'hot' : (timeline === 'Within 2 weeks' ? 'warm' : 'cool'),
+        leadCost: Math.floor(Math.random() * 30) + 20,
+        createdDate: Store.today(),
+        matchedDate: null,
+        quotedDate: null,
+        quoteAmount: null,
+        startedDate: null,
+        completedDate: null,
+        notes,
+        photos: validPhotos
+      };
+
+      Store.addLead(lead);
+
+      // Notify admin
+      Store.addNotification({
+        id: Store.genId('notif'),
+        userId: 'admin-1',
+        type: 'system',
+        text: `New project submitted: ${title} in ${location}`,
+        date: Store.today(),
+        read: false,
+        link: lead.id
+      });
+
+      UI.toast('Project submitted! We\'ll match you with pros soon.', 'success');
+      Router.navigate('/homeowner/project/' + lead.id);
     });
+  }
 
-    UI.toast('Project submitted! We\'ll match you with pros soon.', 'success');
-    Router.navigate('/homeowner/project/' + lead.id);
+  function previewPhotos(input) {
+    const preview = document.getElementById('photoPreview');
+    if (!preview) return;
+    preview.innerHTML = '';
+    const files = input.files ? Array.from(input.files) : [];
+    files.forEach(f => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.createElement('img');
+        img.src = reader.result;
+        img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--border)';
+        preview.appendChild(img);
+      };
+      reader.readAsDataURL(f);
+    });
+    if (files.length) {
+      document.getElementById('uploadArea').querySelector('.upload-icon').textContent = '✅';
+    }
   }
 
   // ── Browse contractors ─────────────────────────
@@ -720,7 +764,7 @@ const Homeowner = (() => {
   }
 
   return {
-    nav, dashboard, projectDetail, newProject, handleNewProject,
+    nav, dashboard, projectDetail, newProject, handleNewProject, previewPhotos,
     browseContractors, contractorProfile,
     messagesView, selectConvo, sendConvoMsg,
     reviewsView, showReviewForm, submitReview,
