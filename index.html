@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LiveFirePros — Fire & Outdoor Living</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+</head>
+<body>
+  <div id="app">
+    <!-- App Shell -->
+    <div id="sidebar" class="sidebar hidden">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="images/logo.png" srcset="images/logo@2x.png 2x" alt="LiveFirePros" style="height:40px;width:auto;">
+        </div>
+        <button class="sidebar-close" id="sidebarClose">✕</button>
+      </div>
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+      <div class="sidebar-footer">
+        <div class="user-info" id="sidebarUser"></div>
+        <button class="btn-logout" id="logoutBtn">
+          <span class="logout-icon">⏻</span> Sign Out
+        </button>
+      </div>
+    </div>
+
+    <div id="mainContent" class="main-content">
+      <header id="topBar" class="top-bar hidden">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <div class="top-bar-brand">
+          <span class="brand-icon-sm">🔥</span>
+          <span class="brand-text-sm">LiveFire<span class="brand-accent">Pros</span></span>
+        </div>
+        <div class="top-bar-actions">
+          <button class="notif-btn" id="notifBtn">
+            🔔 <span class="notif-badge hidden" id="notifBadge">0</span>
+          </button>
+          <div class="avatar-sm" id="topBarAvatar"></div>
+        </div>
+      </header>
+      <div id="pageContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Modal container -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalContent" class="modal-content"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/homeowner.js"></script>
+  <script src="js/contractor.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
